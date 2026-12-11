@@ -30,6 +30,23 @@ static void __init w202_audio_delete(void *fdt, const char *path, const char *na
 		panic("W202DS audio DT delete %s/%s: %d", path, name, ret);
 }
 
+/* The vendor sync-load property controls firmware loading, not phase sync. */
+static void __init w202_audio_phase_sync(void *fdt, const char *path)
+{
+	const fdt32_t *flag;
+	int len;
+
+	flag = fdt_getprop(fdt, w202_audio_node(fdt, path), "sync-flag", &len);
+	if (!flag && len == -FDT_ERR_NOTFOUND)
+		return;
+	if (!flag || len != sizeof(*flag) || fdt32_to_cpu(*flag) > 1) {
+		pr_warn("W202DS audio DT: ignoring invalid sync-flag at %s\n", path);
+		return;
+	}
+	if (fdt32_to_cpu(*flag))
+		w202_audio_property(fdt, path, "awinic,sync-flag", "", 0);
+}
+
 static void __init w202_audio_phandle(void *fdt, const char *path, u32 expected)
 {
 	if (fdt_get_phandle(fdt, w202_audio_node(fdt, path)) != expected)
@@ -149,28 +166,28 @@ static void *__init w202ds_audio_boot_fixup(void *original, phys_addr_t *physica
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@34", "sound-channel");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@34", "power-domains", &amp_phandle, sizeof(amp_phandle));
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@34", "awinic,audio-channel", "\x00\x00\x00\x00", 4);
-	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@34", "awinic,sync-flag", "", 0);
+	w202_audio_phase_sync(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@34");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "compatible", "\x61\x77\x69\x6e\x69\x63\x2c\x61\x77\x38\x38\x31\x36\x36\x00", 15);
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "#sound-dai-cells", "\x00\x00\x00\x00", 4);
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "sync-load");
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "sound-channel");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "power-domains", &amp_phandle, sizeof(amp_phandle));
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "awinic,audio-channel", "\x00\x00\x00\x01", 4);
-	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35", "awinic,sync-flag", "", 0);
+	w202_audio_phase_sync(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@35");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "compatible", "\x61\x77\x69\x6e\x69\x63\x2c\x61\x77\x38\x38\x31\x36\x36\x00", 15);
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "#sound-dai-cells", "\x00\x00\x00\x00", 4);
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "sync-load");
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "sound-channel");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "power-domains", &amp_phandle, sizeof(amp_phandle));
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "awinic,audio-channel", "\x00\x00\x00\x02", 4);
-	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36", "awinic,sync-flag", "", 0);
+	w202_audio_phase_sync(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@36");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "compatible", "\x61\x77\x69\x6e\x69\x63\x2c\x61\x77\x38\x38\x31\x36\x36\x00", 15);
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "#sound-dai-cells", "\x00\x00\x00\x00", 4);
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "sync-load");
 	w202_audio_delete(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "sound-channel");
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "power-domains", &amp_phandle, sizeof(amp_phandle));
 	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "awinic,audio-channel", "\x00\x00\x00\x03", 4);
-	w202_audio_property(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37", "awinic,sync-flag", "", 0);
+	w202_audio_phase_sync(fdt, "/soc/ap-ahb/i2c@22c0000/aw883xx_smartpa@37");
 	w202_audio_property(fdt, "/sound@0", "status", "\x64\x69\x73\x61\x62\x6c\x65\x64\x00", 9);
 	w202_audio_property(fdt, "/sound@1", "status", "\x64\x69\x73\x61\x62\x6c\x65\x64\x00", 9);
 	w202_audio_property(fdt, "/audio-mem-mgr", "status", "\x64\x69\x73\x61\x62\x6c\x65\x64\x00", 9);
